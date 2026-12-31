@@ -21,7 +21,8 @@ definition(
     category: "Convenience",
     iconUrl: "",
     iconX2Url: ""
-)
+    importUrl: "https://raw.githubusercontent.com/SebastienViel/Hubitat_Delta_Faucet/main/Hubitat_Delta_Faucet_Driver"
+    )
 
 preferences {
     page(name: "mainPage", title: "Tessie to InfluxDB", install: true, uninstall: true) {
