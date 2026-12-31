@@ -38,7 +38,9 @@ preferences {
             input "influxToken", "password", title: "API token (write access)", required: true
         }
         section("Options") {
-            input "homeRadius", "number", title: "Home radius around the hub's location (metres)", defaultValue: 200, required: true
+            input "homeLat", "text", title: "Home latitude (blank = hub's location)", required: false
+            input "homeLon", "text", title: "Home longitude (blank = hub's location; negative in Canada)", required: false
+            input "homeRadius", "number", title: "Home radius (metres)", defaultValue: 200, required: true
             input "importFrom", "text", title: "Import history from (YYYY-MM-DD)", defaultValue: "2024-11-15", required: true
             input "daysBack", "number", title: "Days refreshed each night", defaultValue: 7, required: true
             input "preview", "bool", title: "Preview only (log the lines, write nothing)", defaultValue: true
@@ -139,6 +141,7 @@ List chargeLines(List charges, long first, long last) {
     Map home = [:]
     Map awayCount = [:]
     List lines = []
+    int homeCount = 0
 
     charges.sort { it.started_at }.each { c ->
         String d = localDay(c.started_at)
@@ -147,6 +150,7 @@ List chargeLines(List charges, long first, long last) {
         double kwh = (c.energy_used ?: c.energy_added ?: 0) as double
 
         if (isHome(c)) {
+            homeCount++
             home[d] = ((home[d] ?: 0d) as double) + kwh
         } else {
             int id = ((awayCount[d] ?: 0) as int) + 1
@@ -159,6 +163,9 @@ List chargeLines(List charges, long first, long last) {
         }
     }
 
+    int awayTotal = awayCount.values().sum() ?: 0
+    log.info "Home point ${homeLatitude()}, ${homeLongitude()}: ${homeCount} home charges, ${awayTotal} away charges"
+
     for (long t = first; t <= last; t += DAY_MS) {
         String d = dayString(t)
         lines << "ev_charge,source=home,date=${d} kwh=${fmt((home[d] ?: 0d) as double)} ${stamp(d)}".toString()
@@ -170,11 +177,14 @@ String odoLine(String d, double km) {
     return "ev_odometer,date=${d} km=${String.format('%.1f', km)} ${stamp(d)}".toString()
 }
 
+double homeLatitude()  { (homeLat?.trim() ?: location.latitude.toString()) as double }
+double homeLongitude() { (homeLon?.trim() ?: location.longitude.toString()) as double }
+
 boolean isHome(c) {
     if (c.is_supercharger || c.latitude == null || c.longitude == null) return false
     double p = Math.PI / 180d
-    double lat1 = location.latitude as double
-    double lon1 = location.longitude as double
+    double lat1 = homeLatitude()
+    double lon1 = homeLongitude()
     double lat2 = c.latitude as double
     double lon2 = c.longitude as double
     double a = 0.5d - Math.cos((lat2 - lat1) * p) / 2d +
@@ -187,8 +197,8 @@ boolean isHome(c) {
 
 void send(List lines) {
     if (preview) {
-        lines.take(40).each { log.info it }
-        note("Preview: ${lines.size()} lines built (first 40 logged), nothing written")
+        lines.take(200).each { log.info it }
+        note("Preview: ${lines.size()} lines built (up to 200 logged), nothing written")
         return
     }
     int sent = 0
