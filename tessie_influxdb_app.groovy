@@ -21,7 +21,7 @@ definition(
     category: "Convenience",
     iconUrl: "",
     iconX2Url: ""
-    importUrl: "https://raw.githubusercontent.com/SebastienViel/Hubitat_Delta_Faucet/main/Hubitat_Delta_Faucet_Driver"
+    importUrl: "https://raw.githubusercontent.com/SebastienViel/Tesla/refs/heads/main/tessie_influxdb_app.groovy"
     )
 
 preferences {
