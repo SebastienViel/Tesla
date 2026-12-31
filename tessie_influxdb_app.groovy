@@ -20,9 +20,9 @@ definition(
     description: "Sends Tesla charging and odometer data from Tessie to InfluxDB",
     category: "Convenience",
     iconUrl: "",
-    iconX2Url: ""
+    iconX2Url: "",
     importUrl: "https://raw.githubusercontent.com/SebastienViel/Tesla/refs/heads/main/tessie_influxdb_app.groovy"
-    )
+)
 
 preferences {
     page(name: "mainPage", title: "Tessie to InfluxDB", install: true, uninstall: true) {
